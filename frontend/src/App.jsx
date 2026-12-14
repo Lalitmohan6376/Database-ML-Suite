@@ -129,6 +129,55 @@ function nowTime() {
   });
 }
 
+function RadialGauge({ percent, color, label }) {
+  const clamped = Math.max(0, Math.min(100, percent));
+  const radius = 31;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="gauge-wrap">
+      <svg className="gauge-svg" width="78" height="78" viewBox="0 0 78 78">
+        <circle className="gauge-track" cx="39" cy="39" r={radius} />
+        <circle
+          className="gauge-progress"
+          cx="39"
+          cy="39"
+          r={radius}
+          stroke={color}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <span className="gauge-text">{label}</span>
+    </div>
+  );
+}
+
+function LoadingState({ title, subtitle }) {
+  return (
+    <div className="loading-panel">
+      <div className="loading-top">
+        <div className="wave-loader" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+        <div>
+          <div className="loading-title">{title}</div>
+          <div className="loading-sub">{subtitle}</div>
+        </div>
+      </div>
+      <div className="skeleton-stack">
+        <div className="skeleton-bar" />
+        <div className="skeleton-bar mid" />
+        <div className="skeleton-bar short" />
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [activeView, setActiveView] = useState("overview");
 
@@ -166,17 +215,22 @@ export default function App() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`${API_BASE}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
+      const [res] = await Promise.all([
+        fetch(`${API_BASE}${endpoint}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }),
+        new Promise((resolve) => setTimeout(resolve, 380))
+      ]);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Prediction request failed");
       onSuccess(data);
     } catch (err) {
       if (err.message === "Failed to fetch") {
-        setError("Could not reach the backend server. If it was asleep on Render, wait 30 seconds and try again.");
+        setError(
+          "Could not reach the backend server. If it was asleep on Render, wait 30 seconds and try again."
+        );
       } else {
         setError(err.message);
       }
@@ -195,16 +249,18 @@ export default function App() {
       (data) => {
         setAnomalyResult({ ...data, snapshot: { ...anomalyForm }, runId: Date.now() });
         const isAnomaly = data.prediction === 1;
-        setAnomalyHistory((prev) => [
-          {
-            summary: `${anomalyForm.task_type} • CPU ${anomalyForm.cpu_usage}% • Eff ${anomalyForm.energy_efficiency}`,
-            valueText: isAnomaly
-              ? `Anomaly (${data.anomaly_probability}%)`
-              : `Normal (${data.normal_probability}%)`,
-            time: nowTime()
-          },
-          ...prev
-        ].slice(0, 5));
+        setAnomalyHistory((prev) =>
+          [
+            {
+              summary: `${anomalyForm.task_type} • CPU ${anomalyForm.cpu_usage}% • Eff ${anomalyForm.energy_efficiency}`,
+              valueText: isAnomaly
+                ? `Anomaly (${data.anomaly_probability}%)`
+                : `Normal (${data.normal_probability}%)`,
+              time: nowTime()
+            },
+            ...prev
+          ].slice(0, 5)
+        );
       }
     );
   }
@@ -218,14 +274,16 @@ export default function App() {
       setDbError,
       (data) => {
         setDbResult({ ...data, snapshot: { ...dbForm }, runId: Date.now() });
-        setDbHistory((prev) => [
-          {
-            summary: `${dbForm.Type} • Disk ${dbForm["Disk Read (MB)"]} MB`,
-            valueText: `${data.predicted_time_seconds.toFixed(3)} s`,
-            time: nowTime()
-          },
-          ...prev
-        ].slice(0, 5));
+        setDbHistory((prev) =>
+          [
+            {
+              summary: `${dbForm.Type} • Disk ${dbForm["Disk Read (MB)"]} MB`,
+              valueText: `${data.predicted_time_seconds.toFixed(3)} s`,
+              time: nowTime()
+            },
+            ...prev
+          ].slice(0, 5)
+        );
       }
     );
   }
@@ -239,26 +297,28 @@ export default function App() {
       setIndexError,
       (data) => {
         setIndexResult({ ...data, snapshot: { ...indexForm }, runId: Date.now() });
-        setIndexHistory((prev) => [
-          {
-            summary: `${indexForm.database_engine} (${indexForm.indexing_algorithm}) • ${indexForm.concurrent_clients} clients`,
-            valueText: `${data.predicted_qps.toLocaleString()} QPS`,
-            time: nowTime()
-          },
-          ...prev
-        ].slice(0, 5));
+        setIndexHistory((prev) =>
+          [
+            {
+              summary: `${indexForm.database_engine} (${indexForm.indexing_algorithm}) • ${indexForm.concurrent_clients} clients`,
+              valueText: `${data.predicted_qps.toLocaleString()} QPS`,
+              time: nowTime()
+            },
+            ...prev
+          ].slice(0, 5)
+        );
       }
     );
   }
 
   return (
     <div className="app-shell">
-      <div className="bg-canvas" aria-hidden="true">
-        <div className="bg-orb orb-cyan" />
-        <div className="bg-orb orb-violet" />
-        <div className="bg-orb orb-emerald" />
+      <div className="light-backdrop" aria-hidden="true">
+        <div className="soft-blob blob-mint" />
+        <div className="soft-blob blob-peach" />
+        <div className="soft-blob blob-rose" />
       </div>
-      <div className="bg-grid" aria-hidden="true" />
+      <div className="dot-pattern" aria-hidden="true" />
 
       <header className="topbar">
         <div className="topbar-inner">
@@ -281,7 +341,7 @@ export default function App() {
             </span>
             <span className="brand-text">
               <span className="brand-title">DBML Studio</span>
-              <span className="brand-subtitle">Database ML Suite</span>
+              <span className="brand-subtitle">Database Intelligence Suite</span>
             </span>
           </button>
 
@@ -312,12 +372,13 @@ export default function App() {
               <div className="hero-content">
                 <span className="eyebrow">
                   <span className="eyebrow-dot" />
-                  React + Flask Unified Platform
+                  Unified Database ML Workspace
                 </span>
-                <h1>Three Database ML Models in One Workspace</h1>
+                <h1>Three Database Models in One Clean Studio</h1>
                 <p>
-                  Analyze system task anomalies, estimate SQL query execution times, and benchmark
-                  vector database indexing throughput through one unified dashboard.
+                  Detect workload anomalies, estimate SQL query execution times, and benchmark
+                  vector index throughput from one lightweight interface powered by Flask and
+                  Scikit-Learn.
                 </p>
                 <div className="hero-actions">
                   <button
@@ -339,15 +400,15 @@ export default function App() {
               <div className="hero-stats">
                 <div className="stat-box">
                   <span className="stat-value">3</span>
-                  <span className="stat-label">Connected Models</span>
+                  <span className="stat-label">ML Models</span>
                 </div>
                 <div className="stat-box">
                   <span className="stat-value">26</span>
-                  <span className="stat-label">Total Input Features</span>
+                  <span className="stat-label">Input Features</span>
                 </div>
                 <div className="stat-box">
-                  <span className="stat-value">100%</span>
-                  <span className="stat-label">Flask REST API</span>
+                  <span className="stat-value">Live</span>
+                  <span className="stat-label">Flask Inference</span>
                 </div>
               </div>
             </div>
@@ -355,7 +416,7 @@ export default function App() {
             <div className="overview-grid">
               <article className="model-card" style={{ "--delay": "40ms" }}>
                 <div className="model-card-header">
-                  <span className="badge badge-cyan">Classification</span>
+                  <span className="badge badge-coral">Classification</span>
                   <span className="feature-count">10 Features</span>
                 </div>
                 <h2>System &amp; Task Anomaly Detection</h2>
@@ -388,7 +449,7 @@ export default function App() {
 
               <article className="model-card" style={{ "--delay": "120ms" }}>
                 <div className="model-card-header">
-                  <span className="badge badge-emerald">Regression</span>
+                  <span className="badge badge-teal">Regression</span>
                   <span className="feature-count">7 Features</span>
                 </div>
                 <h2>Database Query Execution Time</h2>
@@ -459,7 +520,7 @@ export default function App() {
           <section className="view-panel" key="anomaly">
             <div className="section-header">
               <div>
-                <span className="eyebrow">
+                <span className="eyebrow is-coral">
                   <span className="eyebrow-dot" />
                   Model 01 &bull; Classification
                 </span>
@@ -681,8 +742,13 @@ export default function App() {
                 </div>
 
                 <div className="form-actions">
-                  <button type="submit" className="btn btn-primary" disabled={anomalyLoading}>
-                    {anomalyLoading ? "Predicting..." : "Run Anomaly Prediction"}
+                  <button
+                    type="submit"
+                    className={`btn btn-primary ${anomalyLoading ? "is-loading" : ""}`}
+                    disabled={anomalyLoading}
+                  >
+                    {anomalyLoading && <span className="btn-spinner" aria-hidden="true" />}
+                    <span>{anomalyLoading ? "Analyzing Workload..." : "Run Anomaly Prediction"}</span>
                   </button>
                   <button
                     type="button"
@@ -703,7 +769,9 @@ export default function App() {
                     <h3>Prediction Result</h3>
                     <span
                       className={`result-tag ${
-                        anomalyError
+                        anomalyLoading
+                          ? "working"
+                          : anomalyError
                           ? "alert"
                           : anomalyResult
                           ? anomalyResult.prediction === 1
@@ -712,7 +780,9 @@ export default function App() {
                           : ""
                       }`}
                     >
-                      {anomalyError
+                      {anomalyLoading
+                        ? "Predicting"
+                        : anomalyError
                         ? "Error"
                         : anomalyResult
                         ? anomalyResult.prediction === 1
@@ -722,7 +792,12 @@ export default function App() {
                     </span>
                   </div>
 
-                  {anomalyError ? (
+                  {anomalyLoading ? (
+                    <LoadingState
+                      title="Running Anomaly Classifier..."
+                      subtitle="Evaluating 10 system & task features across 100 trees"
+                    />
+                  ) : anomalyError ? (
                     <div className="error-banner">{anomalyError}</div>
                   ) : !anomalyResult ? (
                     <div className="result-empty">
@@ -732,17 +807,32 @@ export default function App() {
                   ) : (
                     <div className="result-reveal" key={anomalyResult.runId}>
                       <div
-                        className={`kpi-box ${
+                        className={`kpi-hero ${
                           anomalyResult.prediction === 1 ? "is-anomaly" : "is-normal"
                         }`}
                       >
-                        <div className="kpi-label">Classification Output</div>
-                        <div className="kpi-value">{anomalyResult.label}</div>
-                        <div className="kpi-sub">
-                          Class {anomalyResult.prediction} &bull; Task:{" "}
-                          {anomalyResult.snapshot.task_type} (
-                          {anomalyResult.snapshot.task_priority} priority)
+                        <div>
+                          <div className="kpi-label">Classification Output</div>
+                          <div className="kpi-value">{anomalyResult.label}</div>
+                          <div className="kpi-sub">
+                            Class {anomalyResult.prediction} &bull;{" "}
+                            {anomalyResult.snapshot.task_type} (
+                            {anomalyResult.snapshot.task_priority} priority)
+                          </div>
                         </div>
+                        <RadialGauge
+                          percent={
+                            anomalyResult.prediction === 1
+                              ? anomalyResult.anomaly_probability
+                              : anomalyResult.normal_probability
+                          }
+                          color={anomalyResult.prediction === 1 ? "#e11d48" : "#059669"}
+                          label={`${Math.round(
+                            anomalyResult.prediction === 1
+                              ? anomalyResult.anomaly_probability
+                              : anomalyResult.normal_probability
+                          )}%`}
+                        />
                       </div>
                       <div className="meter-stack">
                         <div className="meter-row">
@@ -764,7 +854,7 @@ export default function App() {
                           </div>
                           <div className="meter-track">
                             <div
-                              className="meter-fill fill-danger"
+                              className="meter-fill fill-coral"
                               style={{ width: `${anomalyResult.anomaly_probability}%` }}
                             />
                           </div>
@@ -972,8 +1062,13 @@ export default function App() {
                 </div>
 
                 <div className="form-actions">
-                  <button type="submit" className="btn btn-primary" disabled={dbLoading}>
-                    {dbLoading ? "Predicting..." : "Predict Execution Time"}
+                  <button
+                    type="submit"
+                    className={`btn btn-primary ${dbLoading ? "is-loading" : ""}`}
+                    disabled={dbLoading}
+                  >
+                    {dbLoading && <span className="btn-spinner" aria-hidden="true" />}
+                    <span>{dbLoading ? "Estimating Time..." : "Predict Execution Time"}</span>
                   </button>
                   <button
                     type="button"
@@ -992,8 +1087,14 @@ export default function App() {
                 <div className="card result-card">
                   <div className="result-header">
                     <h3>Estimated Latency</h3>
-                    <span className={`result-tag ${dbError ? "alert" : dbResult ? "info" : ""}`}>
-                      {dbError
+                    <span
+                      className={`result-tag ${
+                        dbLoading ? "working" : dbError ? "alert" : dbResult ? "info" : ""
+                      }`}
+                    >
+                      {dbLoading
+                        ? "Predicting"
+                        : dbError
                         ? "Error"
                         : dbResult
                         ? dbResult.predicted_time_seconds < 0.5
@@ -1005,7 +1106,12 @@ export default function App() {
                     </span>
                   </div>
 
-                  {dbError ? (
+                  {dbLoading ? (
+                    <LoadingState
+                      title="Calculating Query Duration..."
+                      subtitle="Scanning SQL type, table load, and disk read metrics"
+                    />
+                  ) : dbError ? (
                     <div className="error-banner">{dbError}</div>
                   ) : !dbResult ? (
                     <div className="result-empty">
@@ -1014,15 +1120,31 @@ export default function App() {
                     </div>
                   ) : (
                     <div className="result-reveal" key={dbResult.runId}>
-                      <div className="kpi-box">
-                        <div className="kpi-label">Predicted Execution Time</div>
-                        <div className="kpi-value">
-                          {dbResult.predicted_time_seconds.toFixed(4)} s
+                      <div className="kpi-hero">
+                        <div>
+                          <div className="kpi-label">Predicted Execution Time</div>
+                          <div className="kpi-value">
+                            {dbResult.predicted_time_seconds.toFixed(4)} s
+                          </div>
+                          <div className="kpi-sub">
+                            {dbResult.predicted_time_ms} ms &bull; {dbResult.snapshot.Type} on{" "}
+                            {dbResult.snapshot["Table(s)"]}
+                          </div>
                         </div>
-                        <div className="kpi-sub">
-                          {dbResult.predicted_time_ms} ms &bull; {dbResult.snapshot.Type} on{" "}
-                          {dbResult.snapshot["Table(s)"]}
-                        </div>
+                        <RadialGauge
+                          percent={Math.min(
+                            100,
+                            Math.round((dbResult.predicted_time_seconds / 3.5) * 100)
+                          )}
+                          color={
+                            dbResult.predicted_time_seconds < 0.5
+                              ? "#059669"
+                              : dbResult.predicted_time_seconds < 1.5
+                              ? "#d97706"
+                              : "#e11d48"
+                          }
+                          label={`${dbResult.predicted_time_seconds.toFixed(2)}s`}
+                        />
                       </div>
                       <div className="meter-stack">
                         <div className="meter-row">
@@ -1043,7 +1165,7 @@ export default function App() {
                                   ? "fill-emerald"
                                   : dbResult.predicted_time_seconds < 1.5
                                   ? "fill-amber"
-                                  : "fill-danger"
+                                  : "fill-coral"
                               }`}
                               style={{
                                 width: `${Math.min(
@@ -1091,7 +1213,7 @@ export default function App() {
           <section className="view-panel" key="index-benefit">
             <div className="section-header">
               <div>
-                <span className="eyebrow">
+                <span className="eyebrow is-amber">
                   <span className="eyebrow-dot" />
                   Model 03 &bull; Regression
                 </span>
@@ -1282,8 +1404,15 @@ export default function App() {
                 </div>
 
                 <div className="form-actions">
-                  <button type="submit" className="btn btn-primary" disabled={indexLoading}>
-                    {indexLoading ? "Predicting..." : "Predict Index Throughput"}
+                  <button
+                    type="submit"
+                    className={`btn btn-primary ${indexLoading ? "is-loading" : ""}`}
+                    disabled={indexLoading}
+                  >
+                    {indexLoading && <span className="btn-spinner" aria-hidden="true" />}
+                    <span>
+                      {indexLoading ? "Benchmarking Indexes..." : "Predict Index Throughput"}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -1303,9 +1432,19 @@ export default function App() {
                   <div className="result-header">
                     <h3>Throughput Forecast</h3>
                     <span
-                      className={`result-tag ${indexError ? "alert" : indexResult ? "info" : ""}`}
+                      className={`result-tag ${
+                        indexLoading
+                          ? "working"
+                          : indexError
+                          ? "alert"
+                          : indexResult
+                          ? "info"
+                          : ""
+                      }`}
                     >
-                      {indexError
+                      {indexLoading
+                        ? "Predicting"
+                        : indexError
                         ? "Error"
                         : indexResult
                         ? indexResult.snapshot.database_engine
@@ -1313,7 +1452,12 @@ export default function App() {
                     </span>
                   </div>
 
-                  {indexError ? (
+                  {indexLoading ? (
+                    <LoadingState
+                      title="Benchmarking All 5 Algorithms..."
+                      subtitle="Comparing DiskANN, Flat, HNSW, IVF-PQ, and ScaNN throughput"
+                    />
+                  ) : indexError ? (
                     <div className="error-banner">{indexError}</div>
                   ) : !indexResult ? (
                     <div className="result-empty">
@@ -1322,16 +1466,30 @@ export default function App() {
                     </div>
                   ) : (
                     <div className="result-reveal" key={indexResult.runId}>
-                      <div className="kpi-box">
-                        <div className="kpi-label">Predicted Throughput</div>
-                        <div className="kpi-value">
-                          {indexResult.predicted_qps.toLocaleString()} QPS
+                      <div className="kpi-hero">
+                        <div>
+                          <div className="kpi-label">Predicted Throughput</div>
+                          <div className="kpi-value">
+                            {indexResult.predicted_qps.toLocaleString()} QPS
+                          </div>
+                          <div className="kpi-sub">
+                            {indexResult.snapshot.indexing_algorithm} on{" "}
+                            {indexResult.snapshot.database_engine} &bull;{" "}
+                            {indexResult.snapshot.dataset_scale_millions}M vectors
+                          </div>
                         </div>
-                        <div className="kpi-sub">
-                          {indexResult.snapshot.indexing_algorithm} on{" "}
-                          {indexResult.snapshot.database_engine} &bull;{" "}
-                          {indexResult.snapshot.dataset_scale_millions}M vectors
-                        </div>
+                        <RadialGauge
+                          percent={Math.round(
+                            (indexResult.predicted_qps /
+                              Math.max(
+                                ...indexResult.algorithm_comparison.map((a) => a.qps),
+                                1
+                              )) *
+                              100
+                          )}
+                          color="#0f766e"
+                          label="QPS"
+                        />
                       </div>
                       <div className="algo-title">Algorithm Comparison (Current Settings)</div>
                       <div className="meter-stack">
@@ -1358,7 +1516,7 @@ export default function App() {
                                   <div className="meter-track">
                                     <div
                                       className={`meter-fill ${
-                                        isSelected ? "fill-primary" : "fill-emerald"
+                                        isSelected ? "fill-teal" : "fill-amber"
                                       }`}
                                       style={{ width: `${pct}%` }}
                                     />
