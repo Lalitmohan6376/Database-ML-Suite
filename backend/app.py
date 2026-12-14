@@ -33,7 +33,18 @@ def parse_text(data, key):
 
 @app.route("/")
 def serve_index():
-    return send_from_directory(app.static_folder, "index.html")
+    if (FRONTEND_DIR / "index.html").exists():
+        return send_from_directory(app.static_folder, "index.html")
+    return jsonify({
+        "status": "ok",
+        "message": "DBML Studio Flask API is running",
+        "endpoints": [
+            "/api/health",
+            "/api/predict/anomaly",
+            "/api/predict/database-time",
+            "/api/predict/index-benefit"
+        ]
+    })
 
 
 @app.route("/api/health", methods=["GET"])
