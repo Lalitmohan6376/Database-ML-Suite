@@ -1,6 +1,13 @@
 import { useState } from "react";
 
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const DEFAULT_PROD_API = "https://database-ml-suite.onrender.com";
+const isLocalHost =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+
+const API_BASE = (
+  import.meta.env.VITE_API_URL || (isLocalHost ? "" : DEFAULT_PROD_API)
+).replace(/\/$/, "");
 
 const ANOMALY_DEFAULTS = {
   cpu_usage: 48.5,
@@ -168,7 +175,11 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || "Prediction request failed");
       onSuccess(data);
     } catch (err) {
-      setError(err.message);
+      if (err.message === "Failed to fetch") {
+        setError("Could not reach the backend server. If it was asleep on Render, wait 30 seconds and try again.");
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
