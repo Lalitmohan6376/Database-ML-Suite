@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
 const ANOMALY_DEFAULTS = {
   cpu_usage: 48.5,
   memory_usage: 52.0,
@@ -157,7 +159,7 @@ export default function App() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)

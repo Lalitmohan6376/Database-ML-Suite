@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import joblib
 import pandas as pd
@@ -134,4 +135,5 @@ def predict_index_benefit():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
